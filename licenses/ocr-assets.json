@@ -1,0 +1,70 @@
+{
+  "library": {
+    "name": "tesseract.js",
+    "version": "6.0.1",
+    "license": "Apache-2.0",
+    "source": "https://registry.npmjs.org/tesseract.js/-/tesseract.js-6.0.1.tgz",
+    "modification": "scripts/patch-tesseract.cjs adds cancellable worker creation and initialization-error cleanup; inference unchanged"
+  },
+  "core": {
+    "name": "tesseract.js-core",
+    "version": "6.0.0",
+    "license": "Apache-2.0",
+    "source": "https://registry.npmjs.org/tesseract.js-core/-/tesseract.js-core-6.0.0.tgz"
+  },
+  "language": {
+    "name": "tessdata_fast jpn",
+    "commit": "87416418657359cb625c412a48b6e1d6d41c29bd",
+    "license": "Apache-2.0",
+    "source": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/jpn.traineddata"
+  },
+  "hashNote": "Hashes describe distributed bytes when prepared. Git may normalize line endings of text files on Windows checkouts.",
+  "assets": [
+    {
+      "file": "vendor/tesseract-6.0.1/core/tesseract-core-lstm.wasm.js",
+      "bytes": 3954181,
+      "sha256": "775a35df6f2ae100e02609443e6bd5cafcd07983dd6175454ca4a432a7730687"
+    },
+    {
+      "file": "vendor/tesseract-6.0.1/core/tesseract-core-simd-lstm.wasm.js",
+      "bytes": 3954569,
+      "sha256": "9d7c43fb206dc9f48475228b46bf35f888fa9e6259da2e67d5a75c77049f2dc7"
+    },
+    {
+      "file": "vendor/tesseract-6.0.1/core/tesseract-core-simd.wasm.js",
+      "bytes": 4751193,
+      "sha256": "3b0678c47a8dea6abb931b214171c08b742a5b9a9fcbbb1a028a08d5de6e9d4c"
+    },
+    {
+      "file": "vendor/tesseract-6.0.1/core/tesseract-core.wasm.js",
+      "bytes": 4750805,
+      "sha256": "e66872f6a76f5ad414d73d21512245df0de3060ad4871a97c47efceaab27b955"
+    },
+    {
+      "file": "vendor/tesseract-6.0.1/tesseract.min.js",
+      "bytes": 63187,
+      "sha256": "baab73daa129833cd9b895bb55d34dec5403b0c12a3904ba68bef71be066fcfe"
+    },
+    {
+      "file": "vendor/tesseract-6.0.1/tesseract.min.js.LICENSE.txt",
+      "bytes": 149,
+      "sha256": "cdf963ced7d25a0f98901a547647b4d6e2dbe0197fd78c87a059a87b0e542fe2"
+    },
+    {
+      "file": "vendor/tesseract-6.0.1/worker.min.js",
+      "bytes": 111162,
+      "sha256": "38645599043239c0eb6db08a6504a92dcdc292200535f3e9339cd77c4443b842"
+    },
+    {
+      "file": "vendor/tesseract-6.0.1/worker.min.js.LICENSE.txt",
+      "bytes": 466,
+      "sha256": "45f54171aeaa1d10c0c1a66f374b7bba1f02472b1487fbe892eec04f840002ac"
+    },
+    {
+      "file": "models/tessdata-fast/jpn.traineddata",
+      "bytes": 2471260,
+      "sha256": "1f5de9236d2e85f5fdf4b3c500f2d4926f8d9449f28f5394472d9e8d83b91b4d"
+    }
+  ],
+  "totalBytes": 20056972
+}

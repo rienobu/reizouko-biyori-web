@@ -7,6 +7,8 @@
   const kind = document.querySelector('#kind');
   const dialog = document.querySelector('#register');
   const retry = document.querySelector('#recognitionRetry');
+  const deadlines = document.querySelector('#recognitionDeadlines');
+  let originalPhoto;
   let worker, pending, generation = 0, manual = false, automaticName = null;
   panel.hidden = false;
   document.querySelector('.prototype').textContent =
@@ -15,6 +17,14 @@
   function invalidate() {
     generation++;
     choices.replaceChildren();
+    deadlines?.replaceChildren();
+    globalThis.FridgeFoodOCR?.cancel();
+    if (pending) {
+      clearTimeout(pending.timer);
+      pending.reject(new Error('superseded'));
+      pending = null;
+    }
+    stopWorker();
     status.textContent = '';
     retry.hidden = true;
     panel.setAttribute('aria-busy', 'false');
@@ -23,6 +33,7 @@
     invalidate();
     manual = false;
     automaticName = null;
+    originalPhoto = null;
   }
   function resetPhoto() {
     invalidate();
@@ -31,6 +42,14 @@
       updateFoodEstimate();
     }
     automaticName = null;
+    originalPhoto = null;
+  }
+  function setSource(bitmap) {
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    originalPhoto = document.createElement('canvas');
+    originalPhoto.width = Math.max(1, Math.round(bitmap.width * scale));
+    originalPhoto.height = Math.max(1, Math.round(bitmap.height * scale));
+    originalPhoto.getContext('2d').drawImage(bitmap, 0, 0, originalPhoto.width, originalPhoto.height);
   }
   function stopWorker() {
     worker?.terminate();
@@ -95,7 +114,7 @@
     status.textContent = '写真を確認しています。初回は認識用データの取得に時間がかかります。';
     panel.setAttribute('aria-busy', 'true');
     try {
-      if (!globalThis.Worker || !globalThis.OffscreenCanvas || !globalThis.createImageBitmap) {
+      if (!globalThis.Worker || !globalThis.createImageBitmap) {
         throw new Error('unsupported');
       }
       // A new crop replaces a running request; release its worker and WASM memory.
@@ -112,9 +131,48 @@
       crop.getContext('2d').drawImage(sourceImage, x, y, width, height, 0, 0, 224, 224);
       const bitmap = await createImageBitmap(crop);
       if (request !== generation) { bitmap.close(); return; }
-      const result = await infer(bitmap);
+      let result;
+      try { result = await infer(bitmap); }
+      catch { result = { categories: [], failed: true }; }
       if (request !== generation || !dialog.open || kind.value !== 'food') return;
-      const selection = FridgeRecognitionPolicy.select(result.categories);
+      let selection = FridgeRecognitionPolicy.select(result.categories);
+      let texts = [], ocrFailed = false;
+      // Release classification WASM before allocating OCR WASM on memory-constrained phones.
+      stopWorker();
+      if (globalThis.FridgeFoodOCR) {
+        status.textContent = '商品名と期限の文字を確認しています。名前は入力できます。';
+        const inputs = [];
+        function ocrCanvas(image, region) {
+          const [sx, sy, sw, sh] = region || [0, 0, image.width, image.height];
+          const scale = Math.min(2, 1600 / Math.max(sw, sh));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(sw * scale));
+          canvas.height = Math.max(1, Math.round(sh * scale));
+          canvas.getContext('2d').drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          return canvas;
+        }
+        // The uncropped photo keeps expiry/product text that a tight food crop may omit.
+        inputs.push(ocrCanvas(originalPhoto || sourceImage));
+        if (selectedCrop) inputs.push(ocrCanvas(sourceImage, selectedCrop));
+        try { texts = await FridgeFoodOCR.recognize(inputs); }
+        catch { ocrFailed = true; }
+        if (request !== generation || !dialog.open || kind.value !== 'food') return;
+        selection = FridgeOCRPolicy.combine(selection, texts);
+        const dates = [...new Map(texts.flatMap(x => FridgeOCRPolicy.parseDeadlines(x.text))
+          .map(x => [x.type + x.date, x])).values()].slice(0, 3);
+        for (const date of dates) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = `${date.type === 'use' ? '消費期限' : '賞味期限'} ${date.date}：確認してこの期限を使う`;
+          button.onclick = () => {
+            if (request !== generation) return;
+            document.querySelector('#expiry').value = date.date;
+            document.querySelector('#deadlineType').value = date.type;
+            status.textContent = '確認した期限を入力しました。修正してから登録することもできます。';
+          };
+          deadlines?.append(button);
+        }
+      }
       const canFill = !manual && !initialName && !name.value;
       if (selection.automatic && canFill) {
         automaticName = selection.candidates[0].name;
@@ -123,8 +181,12 @@
         status.textContent = '候補を入力しました。名前を確認・修正してから登録してください。';
       } else {
         status.textContent = selection.candidates.length
-          ? '食材の候補です。名前欄は自由に修正できます。'
+          ? selection.conflict ? '写真と文字の結果が異なります。食材名を選ぶか入力してください。' : '食材の候補です。名前欄は自由に修正できます。'
           : '食材を確認できませんでした。名前を入力して登録できます。';
+      }
+      if (ocrFailed || result.failed) {
+        status.textContent += ' 認識の一部を利用できませんでした。名前や期限は手入力できます。';
+        retry.hidden = false;
       }
       for (const candidate of selection.candidates) {
         const button = document.createElement('button');
@@ -150,6 +212,8 @@
   name.addEventListener('input', () => { manual = true; automaticName = null; });
   kind.addEventListener('change', invalidate);
   dialog.addEventListener('close', () => {
+    // A queued close event may belong to the previous draft if the dialog was reopened immediately.
+    if (dialog.open) return;
     invalidate();
     if (pending) {
       clearTimeout(pending.timer);
@@ -157,7 +221,8 @@
       pending = null;
     }
     stopWorker();
+    originalPhoto = null;
   });
   retry.onclick = start;
-  globalThis.FridgeFoodRecognition = { start, invalidate, resetDraft, resetPhoto };
+  globalThis.FridgeFoodRecognition = { start, invalidate, resetDraft, resetPhoto, setSource };
 })();

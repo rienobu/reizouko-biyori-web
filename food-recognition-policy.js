@@ -12,7 +12,24 @@
     'orange': 'オレンジ',
     'lemon': 'レモン',
     'pineapple': 'パイナップル',
-    'banana': 'バナナ'
+    'banana': 'バナナ',
+    'spaghetti squash': 'そうめんかぼちゃ',
+    'acorn squash': 'どんぐりかぼちゃ',
+    'butternut squash': 'バターナッツかぼちゃ',
+    'artichoke': 'アーティチョーク',
+    'cardoon': 'カルドン',
+    'fig': 'いちじく',
+    'jackfruit': 'ジャックフルーツ',
+    'custard apple': 'バンレイシ',
+    'pomegranate': 'ざくろ',
+    'corn': 'とうもろこし',
+    'French loaf': 'バゲット',
+    'bagel': 'ベーグル',
+    'pretzel': 'プレッツェル',
+    'dough': 'パン生地',
+    'ice cream': 'アイスクリーム',
+    'ice lolly': 'アイスキャンディー',
+    'chocolate sauce': 'チョコレートソース'
   };
   function select(categories) {
     const ranked = categories.filter(item => Number.isFinite(item.score) && item.score >= 0)

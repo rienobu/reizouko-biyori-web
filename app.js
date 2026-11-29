@@ -101,10 +101,10 @@ document.addEventListener('click',e=>{
 });
 $('#add').onclick=()=>{if(!dataLoaded)return;globalThis.FridgeFoodRecognition?.resetDraft();$('#form').reset();$('#registerFeedback').hidden=true;$('#registered').value=today();$('#foodFields').hidden=false;$('#photoArea').hidden=true;$('#thumbnail').hidden=true;photoData=null;sourceImage=null;updateFoodEstimate();$('#register').showModal()};$('.close').onclick=()=>$('#register').close();$('#kind').onchange=()=>{$('#foodFields').hidden=$('#kind').value==='dish';$('#name').placeholder=$('#kind').value==='dish'?'例：肉じゃが（名前を入力）':'例：キャベツ';$('#dateHelp').textContent=$('#kind').value==='dish'?'登録から2日後に「もう食べた？」と通知します。':'使い切り目安と通知日は登録日から自動で設定します。'};
 async function showFoodPhoto(bitmap){
- globalThis.FridgeFoodRecognition?.resetPhoto();
+ globalThis.FridgeFoodRecognition?.resetPhoto();globalThis.FridgeFoodRecognition?.setSource(bitmap);
  const c=$('#crop');c.width=Math.min(900,bitmap.width);c.height=Math.round(c.width*bitmap.height/bitmap.width);
  c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);const nextImage=await createImageBitmap(c);sourceImage?.close?.();sourceImage=nextImage;
- cropStart=null;selectedCrop=null;$('#cropStatus').textContent='写真全体を使います。指で囲むと、その部分だけを登録します。';photoData=c.toDataURL('image/jpeg',.65);$('#photoArea').hidden=false;$('#thumbnail').hidden=true;toast('登録する部分を囲み、名前を入力してください。');
+ cropStart=null;selectedCrop=null;$('#cropStatus').textContent='写真全体を使います。指で囲むと、その部分だけを登録します。';photoData=c.toDataURL('image/jpeg',.65);$('#photoArea').hidden=false;$('#thumbnail').hidden=true;toast('登録する部分を囲み、名前を入力してください。');void globalThis.FridgeFoodRecognition?.start();
 }
 async function handleFoodPhoto(e){let f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){toast('画像ファイルを選んでください。');return}let bitmap;try{bitmap=await createImageBitmap(f);await showFoodPhoto(bitmap)}catch{toast('写真を開けませんでした。JPEG・PNGでお試しください。')}finally{bitmap?.close?.();e.target.value=''}};
 async function loadNativePhoto(path){
