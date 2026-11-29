@@ -69,6 +69,15 @@ input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid
 .recognition button{min-height:44px}
 .recognition .actions{flex-wrap:wrap}
 .recognition button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.package-ocr[hidden]{display:none}
+.package-ocr{margin:14px 0;border-top:1px solid var(--line);padding-top:12px}
+.package-ocr summary{min-height:44px;cursor:pointer;line-height:1.7}
+.package-ocr canvas{display:block;width:100%;height:auto;touch-action:none;max-width:100%;border:1px solid var(--line);border-radius:8px}
+.package-ocr canvas:focus-visible{outline:3px solid var(--green)}
+.package-ocr .ocr-check{display:flex;align-items:center;gap:8px;min-height:44px}
+.package-ocr .ocr-check input{width:24px;height:24px;flex:none}
+.package-ocr input[type="range"]{width:100%;min-height:44px}
+.ocr-read-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:180px;overflow:auto}
 @media(min-width:651px) and (max-height:650px) and (pointer:fine){
  aside{overflow-y:auto}
  .aside-foot{position:static;margin-top:24px}

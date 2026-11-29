@@ -25,9 +25,9 @@
     ['ぶり','鰤'],['たら','鱈'],['たい','真鯛'],['まぐろ','鮪'],['かつお','鰹'],['さわら','鰆'],
     ['ししゃも'],['ほっけ'],['うなぎ','鰻'],['えび','海老'],['いか','烏賊'],['たこ','蛸'],
     ['あさり'],['しじみ'],['ほたて','帆立'],['牡蠣'],['かに','蟹'],['しらす'],['わかめ','若布'],['ひじき'],['昆布'],['海苔','のり'],
-    ['卵','たまご','玉子'],['牛乳'],['低脂肪乳'],['豆乳'],['ヨーグルト'],['バター'],['マーガリン'],
-    ['チーズ'],['クリームチーズ'],['スライスチーズ'],['生クリーム'],['練乳'],['木綿豆腐'],['絹ごし豆腐','絹豆腐'],
-    ['豆腐'],['厚揚げ'],['油揚げ'],['納豆'],['おから'],['こんにゃく','蒟蒻'],['しらたき'],
+    ['卵','たまご','玉子','鶏卵'],['牛乳'],['低脂肪乳'],['豆乳'],['ヨーグルト'],['バター'],['マーガリン'],
+    ['チーズ'],['クリームチーズ'],['スライスチーズ'],['生クリーム'],['練乳'],['木綿豆腐','もめんとうふ','木綿'],['絹ごし豆腐','絹豆腐','きぬごしとうふ'],
+    ['豆腐','とうふ'],['厚揚げ'],['油揚げ'],['納豆'],['おから'],['こんにゃく','蒟蒻'],['しらたき'],
     ['ハム'],['ベーコン'],['ウインナー','ソーセージ'],['ちくわ','竹輪'],['かまぼこ','蒲鉾'],['はんぺん'],['さつま揚げ'],['カニカマ'],
     ['ツナ缶','シーチキン'],['さば缶'],['トマト缶'],['コーン缶'],['食パン'],['バゲット','フランスパン'],['ベーグル'],
     ['うどん'],['そば','蕎麦'],['中華麺'],['パスタ','スパゲッティ'],['米','白米'],['もち','切り餅'],['小麦粉'],['片栗粉'],
@@ -45,7 +45,7 @@
     for (const raw of String(text).split(/\r?\n/)) {
       if (/原材料|アレルギ/.test(raw)) { ingredientSection = true; continue; }
       if (/^(?:商品名|名称|品名|賞味|消費|保存|内容量|製造)/.test(raw.trim())) ingredientSection = false;
-      if (ingredientSection || /石鹸|石けん|洗剤|シャンプー|化粧|ペット|犬用|猫用|キャット|ドッグ/.test(raw)) continue;
+      if (ingredientSection || /株式会社|有限会社|JA全|ＪＡ全|石鹸|石けん|洗剤|シャンプー|化粧|ペット|犬用|猫用|キャット|ドッグ/.test(raw)) continue;
       if (/原材料|アレルギ|含まれ|含む|製造者|製造所|販売者|栄養|お召し上がり|賞味|消費|保存方法|使用上/.test(raw)) continue;
       const line = normalize(raw).replace(/^(?:商品名|品名|名称)[:：]?/, '');
       if (!line || line.length > 65) continue;
@@ -55,7 +55,7 @@
       }).map(alias => ({ name: entry.name, alias })));
       for (const item of found) {
         if (found.some(other => other.alias.length > item.alias.length && other.alias.includes(item.alias))) continue;
-        const exact = item.alias === line;
+        const exact = item.alias === line && item.alias !== '木綿'; // Cotton alone also names a non-food material: require selection.
         const candidate = { name: item.name, score: Math.max(0, Math.min(1, confidence / 100)), exact };
         if (!matches.has(item.name) || exact) matches.set(item.name, candidate);
       }

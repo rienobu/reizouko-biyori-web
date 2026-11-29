@@ -18,6 +18,7 @@
     generation++;
     choices.replaceChildren();
     deadlines?.replaceChildren();
+    const rawText=document.querySelector('#ocrReadText');if(rawText)rawText.textContent='';
     globalThis.FridgeFoodOCR?.cancel();
     if (pending) {
       clearTimeout(pending.timer);
@@ -34,6 +35,7 @@
     manual = false;
     automaticName = null;
     originalPhoto = null;
+    globalThis.FridgePackageOCR?.clear();
   }
   function resetPhoto() {
     invalidate();
@@ -43,13 +45,15 @@
     }
     automaticName = null;
     originalPhoto = null;
+    globalThis.FridgePackageOCR?.clear();
   }
   function setSource(bitmap) {
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
     originalPhoto = document.createElement('canvas');
     originalPhoto.width = Math.max(1, Math.round(bitmap.width * scale));
     originalPhoto.height = Math.max(1, Math.round(bitmap.height * scale));
     originalPhoto.getContext('2d').drawImage(bitmap, 0, 0, originalPhoto.width, originalPhoto.height);
+    globalThis.FridgePackageOCR?.setSource(originalPhoto);
   }
   function stopWorker() {
     worker?.terminate();
@@ -101,7 +105,7 @@
       }
     });
   }
-  async function start() {
+  async function start(options = {}) {
     invalidate();
     if (!dialog.open || kind.value !== 'food' || !sourceImage) return;
     const request = generation;
@@ -132,7 +136,7 @@
       const bitmap = await createImageBitmap(crop);
       if (request !== generation) { bitmap.close(); return; }
       let result;
-      try { result = await infer(bitmap); }
+      try { if(options.ocrOnly){bitmap.close();result={categories:[]};}else result = await infer(bitmap); }
       catch { result = { categories: [], failed: true }; }
       if (request !== generation || !dialog.open || kind.value !== 'food') return;
       let selection = FridgeRecognitionPolicy.select(result.categories);
@@ -142,21 +146,17 @@
       if (globalThis.FridgeFoodOCR) {
         status.textContent = '商品名と期限の文字を確認しています。名前は入力できます。';
         const inputs = [];
-        function ocrCanvas(image, region) {
-          const [sx, sy, sw, sh] = region || [0, 0, image.width, image.height];
-          const scale = Math.min(2, 1600 / Math.max(sw, sh));
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(sw * scale));
-          canvas.height = Math.max(1, Math.round(sh * scale));
-          canvas.getContext('2d').drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-          return canvas;
-        }
         // The uncropped photo keeps expiry/product text that a tight food crop may omit.
-        inputs.push(ocrCanvas(originalPhoto || sourceImage));
-        if (selectedCrop) inputs.push(ocrCanvas(sourceImage, selectedCrop));
-        try { texts = await FridgeFoodOCR.recognize(inputs); }
+        const chosen=options.ocrOnly?globalThis.FridgePackageOCR?.selection():null;
+        if(chosen)inputs.push(chosen);
+        else {
+          inputs.push({image:originalPhoto||sourceImage});
+          if(selectedCrop)inputs.push({image:sourceImage,preprocess:{region:[selectedCrop[0]/sourceImage.width,selectedCrop[1]/sourceImage.height,selectedCrop[2]/sourceImage.width,selectedCrop[3]/sourceImage.height]}});
+        }
+        try { texts = await FridgeFoodOCR.recognize(inputs,{mode:chosen?.mode}); }
         catch { ocrFailed = true; }
         if (request !== generation || !dialog.open || kind.value !== 'food') return;
+        const rawText=document.querySelector('#ocrReadText');if(rawText)rawText.textContent=texts.map(x=>x.text).join('\n').slice(0,1500);
         selection = FridgeOCRPolicy.combine(selection, texts);
         const dates = [...new Map(texts.flatMap(x => FridgeOCRPolicy.parseDeadlines(x.text))
           .map(x => [x.type + x.date, x])).values()].slice(0, 3);
@@ -222,6 +222,7 @@
     }
     stopWorker();
     originalPhoto = null;
+    globalThis.FridgePackageOCR?.clear();
   });
   retry.onclick = start;
   globalThis.FridgeFoodRecognition = { start, invalidate, resetDraft, resetPhoto, setSource };

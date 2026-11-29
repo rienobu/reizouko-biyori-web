@@ -18,7 +18,7 @@
     else current.nativeWorker?.terminate();
     current = null;
   }
-  function recognize(images) {
+  function recognize(images, options = {}) {
     cancel();
     const job = { cancelled: false, worker: null };
     current = job;
@@ -28,7 +28,7 @@
       const engine = await load();
       if (job.cancelled) return [];
       const initialized = performance.now();
-      const worker = await Promise.race([engine.createWorker('jpn', 1, {
+      const worker = await Promise.race([engine.createWorker(options.mode==='vertical'?'jpn_vert':'jpn', 1, {
         workerPath: new URL('vendor/tesseract-6.0.1/worker.min.js', document.baseURI).href,
         corePath: new URL('vendor/tesseract-6.0.1/core', document.baseURI).href,
         langPath: new URL('models/tessdata-fast', document.baseURI).href,
@@ -40,15 +40,25 @@
       job.worker = worker;
       try {
         if (job.cancelled) return [];
-        await worker.setParameters({ tessedit_pageseg_mode: '11' });
+        const psm={name:'7',date:'7',vertical:'5'}[options.mode]||'11';
+        await worker.setParameters({ tessedit_pageseg_mode: psm });
         const initializationMs = performance.now() - initialized;
         const results = [];
-        for (const canvas of images) {
+        for (const entry of images) {
           if (job.cancelled) break;
+          let prepared;
+          const image=entry.image||entry;
+          if(globalThis.FridgeOCRPreprocess && options.preprocess!==false){
+            prepared=await FridgeOCRPreprocess.prepare(image,entry.preprocess||{},()=>!job.cancelled);
+          }
+          const canvas=prepared?.canvas||image;
           const started = performance.now();
-          const { data } = await Promise.race([worker.recognize(canvas), cancelled]);
-          results.push({ text: data.text || '', confidence: data.confidence || 0,
-            initializationMs, inferenceMs: performance.now() - started });
+          try {
+            const { data } = await Promise.race([worker.recognize(canvas), cancelled]);
+            results.push({ text: data.text || '', confidence: data.confidence || 0,
+              initializationMs, inferenceMs: performance.now() - started,
+              preprocessMs:prepared?.preprocessMs||0,canvasBytes:prepared?.canvasBytes||canvas.width*canvas.height*4 });
+          } finally {if(prepared){canvas.width=canvas.height=1;}}
         }
         return results;
       } finally {
